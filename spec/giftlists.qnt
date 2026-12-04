@@ -3,8 +3,9 @@
 //
 // Actors: signed-in users. Each user owns at most one list; items are pre-allocated
 // slots owned by a user. Coordination is via a shared document store (no messages):
-// every action below is one store write, or one lease-protected read-check-write
-// section, which we treat as atomic.
+// every action below is treated as one atomic step. In v3/v4 that is exact (one SQL
+// statement each). In v1/v2 a claim was a lease-protected read-check-write over several
+// round trips, which is atomic only if it finishes before the lease expires (see README).
 //
 // V1 = the code as first written. V2 = the proposed fix. Properties are checked against both.
 //   V1: claim writes the SHARED claim first, then the PRIVATE record;

@@ -37,12 +37,17 @@ Every witness is reached in more than 0 traces, with a few expected exceptions. 
 3. Single-claim items use a lease on `locks/<itemId>`. Under the lease, the page re-checks for an existing claim before writing. If the item is already taken, the page deletes its private record.
 4. Draft edits and removals re-read the list doc and refuse to write if the list is published.
 
+## How each action maps to the real system
+
+The model treats every action as one indivisible step. Whether that matches reality depends on the version.
+
+- **v3 and v4 (live):** each action is one SQL statement, which D1 runs atomically. For example, a claim is a single `INSERT … SELECT … WHERE` that checks the list is published and the claimer isn't the owner. A unique partial index allows at most one claim on a single-claim item. The check and the write happen together inside the database, so no slow client can get between them. Of 20 concurrent claims on one item, exactly 1 succeeds.
+- **v2 (old claude.ai version):** the artifact database had no transactions or conditional writes. A claim took three round trips from the browser: take a 10-second lease, read, write. The model treats those three steps as one, but that only holds if the browser finishes before the lease expires. If the tab stalls (sleep, lid closed, hung connection), the lease can expire and someone else can claim the item. The stalled write can then still land, giving two claims on a single item. The code gave up once half the lease had passed, but a write already sent can't be recalled. The proper fix is fencing tokens, which that database didn't support. The draft re-read in fix 4 had the same kind of gap: a read followed by a write, leaving a window of a few milliseconds between two tabs owned by the same person.
+
 ## What the model does not cover
 
-- **Assumed atomic:** each lease-protected section (lease, query, write) is treated as atomic. In the real system this holds only if the section finishes within the lease. The code aborts when more than half the 10-second lease has passed, but a write already in flight could still land late.
-- **Approximated:** the draft re-read in fix 4 is modelled as atomic. In the code it's a read followed by a write, so there's still a race window of a few milliseconds between two tabs owned by the same person.
-- **Enforcement:** in v1 and v2, every protection is enforced by the page code. A member using devtools could get around them. In v3 and v4, the server enforces every rule, and `tests/api_test.py` checks each one against a running server.
-- **Not modelled:** anonymity. Shared claim docs don't store the claimer by construction, and the `by` field in the model is a ghost field.
+- **Enforcement:** in v1 and v2, every protection is enforced by the page code, so a member using devtools could get around them. In v3 and v4, the server enforces every rule, and `tests/api_test.py` checks each one against a running server.
+- **Not modelled:** anonymity. In the model, `by` is a ghost field. In the live version, a claim stores only `HMAC(member secret, claim id)`, so the database never records who claimed what.
 - **Not modelled:** group membership. Groups only scope what each view shows.
 - **Not model-checked:** liveness is checked as an invariant proxy (`unclaimedIsClaimable`), not as temporal properties under fairness.
 
