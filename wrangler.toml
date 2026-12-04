@@ -1,0 +1,18 @@
+name = "gift-lists"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gift-lists"
+# Replace with the id printed by `npx wrangler d1 create gift-lists` (see README).
+database_id = "285f5188-9660-4001-ab50-1ce2f5ab4a15"
+
+# Optional: set a code that's required to create new groups, so strangers who find the
+# site can't fill your database:  npx wrangler secret put CREATE_CODE

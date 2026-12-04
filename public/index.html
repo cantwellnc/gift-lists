@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gift Lists</title>
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Mountains+of+Christmas:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fffdf4; --rule: #d3e3f0; --margin: #eaa0a0; --ink: #26344f; --pencil: #7b8190;
+    --red: #c0392b; --red-dark: #8e2a20; --green: #2b7a4b; --note: #fff1a1; --note-pink: #ffd9d4;
+    --night1: #0a1730; --night2: #1b3360; --night3: #3d5f93;
+    --sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--night1); }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 20px/1.45 'Patrick Hand', 'Comic Sans MS', cursive;
+    background: linear-gradient(var(--night1) 0%, var(--night2) 55%, var(--night3) 100%) fixed; overflow-x: hidden; }
+
+  /* ---------- the notepad ---------- */
+  main { position: relative; z-index: 3; max-width: 660px; margin: 56px auto 190px; padding: 46px 30px 44px 78px;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+    background-position: 0 14px; border-radius: 3px 3px 6px 6px;
+    box-shadow: 5px 6px 0 -1px #f2ecda, 5px 6px 0 0 #d8d0bb, 10px 12px 0 -2px #ece4cd, 0 24px 50px rgba(0,0,0,.45); }
+  main::before { content: ''; position: absolute; top: 0; bottom: 0; left: 58px; width: 2px; background: var(--margin); }
+  main::after { content: ''; position: absolute; top: -12px; left: 20px; right: 20px; height: 26px;
+    background: radial-gradient(circle at 13px 13px, var(--night1) 6px, #b9bfc9 7px, #b9bfc9 8px, transparent 9px) center 0 / 36px 26px repeat-x; }
+
+  h1 { font-family: 'Mountains of Christmas', 'Caveat', cursive; font-size: 46px; line-height: 1.05; color: var(--red); margin: 0 0 4px; }
+  h2 { font-family: Caveat, cursive; font-weight: 700; font-size: 32px; color: var(--green); margin: 26px 0 4px; line-height: 1.1; }
+  a { color: var(--red); }
+  .crumb { font-family: Caveat, cursive; font-size: 24px; text-decoration: none; display: inline-block; margin-bottom: 6px; }
+  .crumb:hover { text-decoration: underline wavy; }
+  .sub { color: var(--pencil); margin: 2px 0 0; }
+
+  .card { padding: 9px 0; border-bottom: 2px dashed rgba(38,52,79,.14); }
+  a .card:hover .item-text { color: var(--red); }
+  .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  .row > .grow { flex: 1; min-width: 0; }
+  .item-text { font-size: 22px; word-wrap: break-word; }
+  .item-text::before { content: '✶'; color: var(--green); margin-right: 8px; font-size: 16px; vertical-align: 2px; }
+  a .item-text::before, form .item-text::before { content: none; }
+  .taken .item-text { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; color: var(--pencil); }
+  .meta { color: var(--pencil); font-size: 17px; }
+  .notes { margin: 2px 0 0; padding-left: 22px; color: var(--pencil); font-size: 17px; list-style: '↳ '; }
+  .tag { font-family: Caveat, cursive; font-weight: 700; font-size: 18px; color: var(--red); border: 2px solid var(--red);
+    border-radius: var(--sketch); padding: 0 8px; margin-left: 8px; display: inline-block; white-space: nowrap; transform: rotate(-3deg); }
+  .pill { font-family: Caveat, cursive; font-weight: 700; font-size: 24px; white-space: nowrap; }
+  .pill.claimed { color: var(--pencil); }
+  .pill.mine { color: var(--green); }
+
+  button { font: inherit; font-size: 19px; color: var(--ink); background: transparent; border: 2px solid var(--ink);
+    border-radius: var(--sketch); padding: 3px 15px; cursor: pointer; white-space: nowrap;
+    box-shadow: 2px 3px 0 rgba(38,52,79,.18); transition: transform .12s; }
+  button:hover { transform: rotate(-2deg) scale(1.04); }
+  button:active { transform: translate(1px, 2px); box-shadow: none; }
+  button.primary { background: var(--red); border-color: var(--red-dark); color: #fff; }
+  button.link { border: none; box-shadow: none; color: var(--red); padding: 2px 6px; text-decoration: underline; text-underline-offset: 3px; }
+  button:disabled { opacity: .5; cursor: default; transform: none; }
+
+  input[type=text], input[type=url] { font: inherit; width: 100%; padding: 4px 2px; color: var(--ink);
+    background: transparent; border: none; border-bottom: 2px solid rgba(38,52,79,.4); border-radius: 0; }
+  input::placeholder { color: #a9adb8; }
+  input:focus { outline: none; border-bottom-color: var(--red); }
+  input[type=checkbox] { accent-color: var(--red); width: 18px; height: 18px; }
+  form.stack { display: grid; gap: 10px; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 18px; color: var(--pencil); }
+
+  .banner { position: relative; background: var(--note); padding: 14px 18px 12px; margin: 18px 6px 20px; font-size: 19px;
+    transform: rotate(-1deg); box-shadow: 2px 4px 10px rgba(0,0,0,.12); }
+  .banner.warn { background: var(--note-pink); transform: rotate(.8deg); }
+  .banner::before { content: ''; position: absolute; top: -11px; left: 50%; width: 90px; height: 22px;
+    background: rgba(255,255,255,.55); box-shadow: 0 1px 2px rgba(0,0,0,.08); transform: translateX(-50%) rotate(-3deg); }
+  .empty { color: var(--pencil); padding: 10px 0; margin: 0; }
+  .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+  .modal-back { position: fixed; inset: 0; background: rgba(8,16,34,.6); display: grid; place-items: center; padding: 18px; z-index: 20; }
+  .modal { background: var(--note); padding: 24px 26px; max-width: 420px; width: 100%; transform: rotate(-1.2deg); box-shadow: 0 20px 40px rgba(0,0,0,.4); }
+  .modal h2 { color: var(--red); }
+  .modal p { margin: 8px 0 18px; }
+  #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) rotate(-1.5deg); background: var(--note);
+    color: var(--ink); padding: 10px 18px; font-size: 19px; box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 30; }
+  #toast.show { opacity: 1; }
+
+  /* ---------- the night outside ---------- */
+  #snow { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .scene { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+  .hills { position: absolute; left: 0; bottom: 0; width: 100%; height: 150px; }
+  .snowman { position: absolute; left: 4%; bottom: 52px; width: 140px; }
+  .elf { position: absolute; right: calc(5% - 62px); bottom: 48px; width: 221px; overflow: visible; }
+  .sleigh-track { position: absolute; top: 9vh; left: 0; width: 260px; animation: fly 28s linear infinite; animation-delay: -4s; }
+  .sleigh { width: 100%; transform-origin: 50% 190%; animation: loop 28s ease-in-out infinite; animation-delay: -4s; }
+  @keyframes fly { from { transform: translateX(-300px); } to { transform: translateX(calc(100vw + 40px)); } }
+  @keyframes loop { 0%, 44% { transform: rotate(0) translateY(0); } 52% { transform: rotate(-360deg); } 53%, 100% { transform: rotate(-360deg) translateY(0); } }
+  .wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave .5s ease-in-out infinite alternate; }
+  @keyframes wave { from { transform: rotate(-25deg); } to { transform: rotate(25deg); } }
+  .legs { animation: gallop .35s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+  @keyframes gallop { from { transform: skewX(-18deg); } to { transform: skewX(18deg); } }
+
+  .ball { animation: juggle 1.8s linear infinite; }
+  .ball:nth-of-type(2) { animation-delay: -.6s; }
+  .ball:nth-of-type(3) { animation-delay: -1.2s; }
+  @keyframes juggle {
+    0% { transform: translate(24px, 74px); } 25% { transform: translate(46px, 4px); }
+    50% { transform: translate(116px, 74px); } 75% { transform: translate(94px, 4px); } 100% { transform: translate(24px, 74px); } }
+  .hat { transform-box: fill-box; transform-origin: 50% 100%; animation: hat 1.8s ease-in-out infinite; }
+  @keyframes hat { 0%, 70%, 100% { transform: translateY(0) rotate(0); } 80% { transform: translateY(-14px) rotate(-12deg); } 90% { transform: translateY(-4px) rotate(6deg); } }
+  .arm-l, .arm-r { transform-box: fill-box; animation: toss .9s ease-in-out infinite alternate; }
+  .arm-l { transform-origin: 100% 100%; } .arm-r { transform-origin: 0% 100%; animation-delay: -.45s; }
+  @keyframes toss { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+
+  .pogo { transform-box: fill-box; transform-origin: 50% 70%; animation: pogo 4s ease-in-out infinite; }
+  @keyframes pogo {
+    0%, 20%, 40%, 100% { transform: translateY(0) scaleY(.94); }
+    10%, 30% { transform: translateY(-46px) scaleY(1.02); }
+    55% { transform: translateY(-110px) rotate(-90deg); }
+    70% { transform: translateY(-110px) rotate(-270deg); }
+    85% { transform: translateY(0) rotate(-360deg) scaleY(.92); } }
+
+  @media (max-width: 640px) {
+    main { margin: 30px 8px 160px; padding: 40px 16px 36px 50px; }
+    main::before { left: 38px; }
+    h1 { font-size: 38px; }
+    .snowman { width: 96px; left: 2%; bottom: 40px; } .elf { width: 147px; right: calc(3% - 42px); bottom: 38px; }
+    .sleigh-track { width: 170px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene *, .scene { animation: none !important; }
+    .sleigh-track { transform: translateX(20vw); }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="scene" aria-hidden="true">
+  <div class="sleigh-track"><svg class="sleigh" viewBox="0 0 260 90">
+    <g fill="#8a5a3b">
+      <ellipse cx="40" cy="52" rx="22" ry="10"/><circle cx="64" cy="40" r="8"/>
+      <g class="legs" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"><path d="M26 58l-4 14M34 60l2 14M48 60l-3 14M56 58l4 14"/></g>
+    </g>
+    <circle cx="72" cy="40" r="3" fill="#e53935"/><circle cx="64" cy="37" r="1.4" fill="#222"/>
+    <path d="M60 33l-4-12M56 25l-5-3M66 33l3-12M68 25l5-4" stroke="#5b3a24" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M64 48Q110 66 150 56" stroke="#d4a64a" stroke-width="1.6" fill="none"/>
+    <circle cx="222" cy="40" r="15" fill="#3e8e5a"/><path d="M215 27q7-6 14 0" stroke="#c0392b" stroke-width="3" fill="none"/>
+    <circle cx="186" cy="38" r="15" fill="#c0392b"/>
+    <g class="wave"><path d="M196 34l14-18" stroke="#c0392b" stroke-width="6" stroke-linecap="round"/><circle cx="211" cy="15" r="4" fill="#fff"/></g>
+    <circle cx="186" cy="20" r="9" fill="#f6cfb0"/>
+    <path d="M178 22q8 16 16 0q-2 10-8 11q-6-1-8-11z" fill="#fff"/>
+    <path d="M176 17q10-16 22-2l-6-2q-6-6-16 4z" fill="#c0392b"/><path d="M177 14h21" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="200" cy="4" r="4" fill="#fff"/><path d="M196 8q2-6 4-4" stroke="#c0392b" stroke-width="5"/>
+    <path d="M148 50h86q8 0 8-14v-4q-10 6-14 6h-50q-14 0-30 12z" fill="#b5281c"/>
+    <path d="M144 66h96q12 0 14-10" stroke="#d4a64a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M160 52v14M226 52v14" stroke="#d4a64a" stroke-width="3"/>
+  </svg></div>
+
+  <svg class="hills" viewBox="0 0 1440 150" preserveAspectRatio="none">
+    <path d="M0 70Q240 10 520 60T1060 50T1440 40V150H0z" fill="#dfe9f5"/>
+    <path d="M0 100Q300 50 700 95T1440 80V150H0z" fill="#fff"/>
+  </svg>
+
+  <svg class="snowman" viewBox="0 0 140 200">
+    <g class="arm-l"><path d="M46 112L22 84M30 93l-9 2M26 88l-2-9" stroke="#6b4423" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>
+    <g class="arm-r"><path d="M94 112l24-28M110 93l9 2M114 88l2-9" stroke="#6b4423" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>
+    <circle cx="70" cy="164" r="34" fill="#fff" stroke="#c9d6e6" stroke-width="2"/>
+    <circle cx="70" cy="114" r="26" fill="#fff" stroke="#c9d6e6" stroke-width="2"/>
+    <circle cx="70" cy="106" r="2.6" fill="#333"/><circle cx="70" cy="118" r="2.6" fill="#333"/><circle cx="70" cy="155" r="3" fill="#333"/>
+    <path d="M52 90q18 8 36 0v7q-18 7-36 0z" fill="#c0392b"/><path d="M80 94l6 22h-8z" fill="#c0392b"/>
+    <circle cx="70" cy="72" r="19" fill="#fff" stroke="#c9d6e6" stroke-width="2"/>
+    <circle cx="64" cy="68" r="2.4" fill="#222"/><circle cx="77" cy="68" r="2.4" fill="#222"/>
+    <path d="M70 73l17 3-17 3z" fill="#f08a24"/>
+    <path d="M61 81q9 6 18 0" stroke="#222" stroke-width="2" fill="none" stroke-dasharray="1 4" stroke-linecap="round"/>
+    <g class="hat"><rect x="57" y="36" width="27" height="20" rx="2" fill="#1f2430"/><rect x="51" y="54" width="39" height="5" rx="2" fill="#1f2430"/><rect x="57" y="49" width="27" height="4" fill="#2b7a4b"/></g>
+    <circle class="ball" r="7" fill="#fff" stroke="#c9d6e6" stroke-width="2"/>
+    <circle class="ball" r="7" fill="#fff" stroke="#c9d6e6" stroke-width="2"/>
+    <circle class="ball" r="7" fill="#fff" stroke="#c9d6e6" stroke-width="2"/>
+  </svg>
+
+  <svg class="elf" viewBox="-65 -90 230 290">
+    <g class="pogo">
+      <path d="M50 100v84" stroke="#9aa3ad" stroke-width="4"/>
+      <path d="M44 156l12 4-12 4 12 4-12 4" stroke="#555" stroke-width="2.5" fill="none"/>
+      <path d="M34 104h32" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/>
+      <path d="M36 142h28" stroke="#555" stroke-width="4" stroke-linecap="round"/>
+      <path d="M42 118l-4 24M58 118l4 24" stroke="#c0392b" stroke-width="6" stroke-linecap="round"/>
+      <path d="M33 143q-8 0-8-6M67 143q8 0 8-6" stroke="#2b7a4b" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path d="M36 82q14-8 28 0l4 38H32z" fill="#2b7a4b"/>
+      <rect x="33" y="108" width="34" height="5" fill="#3a2a1a"/><rect x="47" y="107" width="6" height="7" fill="#e0b84a"/>
+      <path d="M36 90l-4 14M64 90l4 14" stroke="#2b7a4b" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="50" cy="68" r="14" fill="#f6cfb0"/>
+      <path d="M36 66l-9-7 9 10zM64 66l9-7-9 10z" fill="#f6cfb0"/>
+      <circle cx="45" cy="67" r="2" fill="#222"/><circle cx="55" cy="67" r="2" fill="#222"/>
+      <path d="M44 74q6 6 12 0" stroke="#a0522d" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="41" cy="72" r="2.5" fill="#f4a3a3"/><circle cx="59" cy="72" r="2.5" fill="#f4a3a3"/>
+      <path d="M35 60q15-10 30 0L54 26q-4-8-8 0z" fill="#2b7a4b"/><path d="M36 58q14-6 28 0v5q-14-6-28 0z" fill="#c0392b"/>
+      <path d="M50 24q12-6 20 6" stroke="#2b7a4b" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="71" cy="32" r="4" fill="#e0b84a"/>
+    </g>
+  </svg>
+</div>
+<main id="app"><p class="empty">Loading…</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const m0 = location.pathname.match(/^\/g\/([A-Za-z0-9]{22})\/?$/);
+const KEY = m0 ? m0[1] : null;
+const LS_KEY = KEY ? 'giftlists:' + KEY : null;
+const LS_GROUPS = 'giftlists:groups';
+const S = {
+  secret: null, me: null, group: null, info: null, config: null,
+  members: new Map(), lists: new Map(), items: new Map(), counts: {}, mine: [],
+  skew: 0, loaded: false, error: null, stale: false,
+  drafts: {}, editing: null, noteFor: null, modal: null, busy: false, showMe: false,
+};
+
+// ---------- helpers ----------
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byCreated = (a, b) => (a.createdAt || 0) - (b.createdAt || 0);
+const val = id => S.drafts[id] ?? '';
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const myGroups = () => { try { return JSON.parse(lsGet(LS_GROUPS) || '[]'); } catch { return []; } };
+const personalLink = () => `${location.origin}/g/${KEY}#me-${S.secret}`;
+const groupLink = () => `${location.origin}/g/${KEY}`;
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function nameOf(id) { return id === S.me?.id ? 'You' : (S.members.get(id) || 'Someone'); }
+function possessive(id) { if (id === S.me?.id) return 'Your'; const n = nameOf(id); return n.endsWith('s') ? n + '’' : n + '’s'; }
+function listsAll() { return [...S.lists.values()].sort(byCreated); }
+function itemsOf(lid) { return [...S.items.values()].filter(i => i.listId === lid).sort(byCreated); }
+function claimCount(itemId) { return S.counts[itemId] || 0; }
+function myClaims(itemId) { return S.mine.filter(m => m.itemId === itemId); }
+const serverNow = () => Date.now() + S.skew;
+
+// ---------- API ----------
+async function api(method, path, body) {
+  let r;
+  try {
+    r = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-member': S.secret || '' },
+      body: body ? JSON.stringify(body) : undefined });
+  } catch { throw { status: 0, msg: 'Can’t reach the server. Are you online?' }; }
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) throw { status: r.status, msg: d.error || 'Hmm, that didn’t work. Try again?' };
+  return d;
+}
+const gapi = (method, p, body) => api(method, `/api/g/${KEY}${p}`, body);
+
+async function load() {
+  if (!S.secret) return;
+  try {
+    const d = await gapi('GET', '/state');
+    S.skew = d.now - Date.now(); S.group = d.group; S.me = d.me;
+    S.members = new Map(d.members.map(x => [x.id, x.name]));
+    S.lists = new Map(d.lists.map(l => [l.id, l]));
+    S.items = new Map(d.items.map(i => [i.id, i]));
+    S.counts = d.counts; S.mine = d.mine; S.error = null; S.stale = false;
+    const gs = myGroups().filter(g => g.key !== KEY); gs.unshift({ key: KEY, name: d.group.name });
+    lsSet(LS_GROUPS, JSON.stringify(gs.slice(0, 20)));
+  } catch (e) {
+    if (e.status === 401) { S.secret = null; lsSet(LS_KEY, null); await loadInfo(); }
+    else if (e.status === 404) S.error = e.msg;
+    else S.stale = true;
+  }
+  S.loaded = true; render();
+}
+async function loadInfo() {
+  try { S.info = await gapi('GET', '/info'); } catch (e) { S.error = e.msg; }
+}
+
+async function write(fn, okMsg) {
+  if (S.busy) return false;
+  S.busy = true; render();
+  let ok = false;
+  try { await fn(); ok = true; if (okMsg) toast(okMsg); }
+  catch (e) { toast(e.msg || 'Hmm, that didn’t work. Try again?'); }
+  finally { S.busy = false; }
+  await load();
+  return ok;
+}
+
+// ---------- routing (within a group) ----------
+function route() {
+  const h = location.hash.replace(/^#/, '');
+  if (h.startsWith('l-')) return { view: 'list', id: h.slice(2) };
+  return { view: 'group' };
+}
+window.addEventListener('hashchange', () => { S.editing = null; S.noteFor = null; render(); window.scrollTo(0, 0); });
+
+// ---------- views ----------
+function viewLanding() {
+  const gs = myGroups();
+  return `
+    <h1>Gift lists</h1>
+    <p class="sub">Start a group, send the link round, and everyone writes down what they’d like.</p>
+    ${gs.length ? `<h2>Your groups</h2>${gs.map(g => `
+      <a href="/g/${esc(g.key)}" style="text-decoration:none;color:inherit"><div class="card row">
+        <div class="grow item-text">${esc(g.name)}</div><span class="meta">Open →</span></div></a>`).join('')}` : ''}
+    <h2>Start a group</h2>
+    <form class="stack card" data-form="group">
+      <input type="text" id="f-group" placeholder="The Smiths, Xmas 2026…" value="${esc(val('f-group'))}" maxlength="80" required>
+      ${S.config?.needsCode ? `<input type="text" id="f-code" placeholder="secret code" value="${esc(val('f-code'))}" required>` : ''}
+      <div><button class="primary" ${S.busy ? 'disabled' : ''}>Make it</button></div>
+    </form>`;
+}
+
+function viewJoin() {
+  if (!S.info) return `<h1>Gift lists</h1><p class="empty">${esc(S.error || 'Loading…')}</p>`;
+  return `
+    <h1>${esc(S.info.name)}</h1>
+    <p class="sub">You’ve been invited to swap gift lists.</p>
+    <h2>What should we call you?</h2>
+    <form class="stack card" data-form="join">
+      <input type="text" id="f-name" placeholder="Your name" value="${esc(val('f-name'))}" maxlength="40" required>
+      <div><button class="primary" ${S.busy ? 'disabled' : ''}>That’s me</button></div>
+    </form>
+    ${S.info.members.length ? `<p class="meta">Already here: ${S.info.members.map(esc).join(', ')}</p>` : ''}
+    <div class="banner info">Already joined on another phone or computer? Open your <b>personal link</b> on this device instead.
+      You can find it under “Use this on another device” on the device you joined from.</div>`;
+}
+
+function viewGroup() {
+  const lists = listsAll();
+  const mineList = lists.find(l => l.ownerId === S.me.id);
+  const others = lists.filter(l => l.published && l.ownerId !== S.me.id);
+  const toBuy = S.mine.filter(m => S.items.has(m.itemId)).sort(byCreated);
+
+  let myCard;
+  if (!mineList) myCard = `<div class="card row"><div class="grow">You haven’t made a list yet.</div>
+      <button class="primary" data-act="start-list" ${S.busy ? 'disabled' : ''}>Start my list</button></div>`;
+  else {
+    const n = itemsOf(mineList.id).length;
+    myCard = `<a href="#l-${esc(mineList.id)}" style="text-decoration:none;color:inherit"><div class="card row"><div class="grow">
+      <div class="item-text">Your list</div>
+      <div class="meta">${n} item${n === 1 ? '' : 's'} · ${mineList.published ? 'out in the wild' : 'draft, just you can see it'}</div></div>
+      <span class="meta">${mineList.published ? 'Open' : 'Edit'} →</span></div></a>`;
+  }
+
+  return `
+    <a class="crumb" href="/">← all my groups</a>
+    <h1>${esc(S.group.name)}</h1>
+    <p class="sub">Hi ${esc(S.me.name)}!</p>
+    <h2>Your list</h2>${myCard}
+    <h2>Everyone else</h2>
+    ${others.length ? others.map(l => {
+      const items = itemsOf(l.id); const claimed = items.filter(i => claimCount(i.id) > 0).length;
+      return `<a href="#l-${esc(l.id)}" style="text-decoration:none;color:inherit"><div class="card row"><div class="grow">
+        <div class="item-text">${esc(possessive(l.ownerId))} list</div>
+        <div class="meta">${items.length} item${items.length === 1 ? '' : 's'} · ${claimed} spoken for</div></div>
+        <span class="meta">Open →</span></div></a>`;
+    }).join('') : `<p class="empty">Nobody else has posted a list yet.</p>`}
+    ${toBuy.length ? `<h2>Your shopping list</h2>
+      ${toBuy.map(m => { const it = S.items.get(m.itemId); const l = S.lists.get(it.listId);
+        return `<div class="card row"><div class="grow"><div class="item-text">${esc(it.text)}</div>
+          <div class="meta">for ${esc(l ? nameOf(l.ownerId) : 'someone')}</div></div>
+          <a class="meta" href="#l-${esc(it.listId)}">View →</a></div>`; }).join('')}
+      <p class="meta">(only you can see this bit)</p>` : ''}
+    <h2>Invite people</h2>
+    <div class="card row"><div class="grow meta">Send this page’s link to everyone in the group.</div>
+      <button data-act="copy" data-text="${esc(groupLink())}">Copy invite link</button></div>
+    <div class="card">
+      ${S.showMe ? `<div class="meta">This is your <b>personal link</b>. Open it on your other phone or computer and you’ll be you there too.
+          Don’t share it, because anyone who has it can claim things as you.</div>
+        <div class="row" style="margin-top:8px"><input type="text" readonly value="${esc(personalLink())}" class="grow" id="me-link">
+        <button data-act="copy" data-text="${esc(personalLink())}">Copy</button></div>`
+      : `<button class="link" data-act="show-me">Use this on another device</button>`}
+    </div>`;
+}
+
+function itemBody(i) {
+  const link = i.url && /^https:\/\//i.test(i.url) ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">link</a>` : '';
+  const notes = (i.notes || []).length ? `<ul class="notes">${i.notes.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : '';
+  return `<div class="item-text">${esc(i.text)}${i.multi ? '<span class="tag">the more the merrier</span>' : ''}</div>
+    ${link ? `<div class="meta">${link}</div>` : ''}${notes}`;
+}
+
+function addItemForm(lid, published) {
+  return `<h2>Add something</h2>
+    <form class="stack card" data-form="item" data-l="${esc(lid)}">
+      <input type="text" id="f-text" placeholder="I’d love…" maxlength="200" value="${esc(val('f-text'))}" required>
+      <input type="text" id="f-url" placeholder="link, if you’ve got one" maxlength="1000" value="${esc(val('f-url'))}">
+      <label class="check"><input type="checkbox" id="f-multi" ${S.drafts['f-multi'] ? 'checked' : ''}> More than one is fine (socks, books, chocolate…)</label>
+      ${published ? `<p class="meta" style="margin:0">Heads up: your list is out, so this one’s staying once you add it.</p>` : ''}
+      <div><button class="primary" ${S.busy ? 'disabled' : ''}>Add it</button></div>
+    </form>`;
+}
+
+function viewList(lid) {
+  const l = S.lists.get(lid);
+  const crumb = `<a class="crumb" href="#">← ${esc(S.group.name)}</a>`;
+  if (!l) return `${crumb}<p class="empty">That list isn’t here (or isn’t out yet).</p>`;
+  const items = itemsOf(lid);
+  const own = l.ownerId === S.me.id;
+
+  if (own && !l.published) {
+    return `${crumb}<h1>Your list</h1>
+      <div class="banner warn">Just a draft. Nobody else can see it yet, so change whatever you like.</div>
+      ${items.length ? items.map(i => S.editing === i.id ? `
+        <form class="stack card" data-form="edit" data-i="${esc(i.id)}">
+          <input type="text" id="e-text" maxlength="200" value="${esc(S.drafts['e-text'] ?? i.text)}" required>
+          <input type="text" id="e-url" maxlength="1000" placeholder="link, if you’ve got one" value="${esc(S.drafts['e-url'] ?? i.url ?? '')}">
+          <label class="check"><input type="checkbox" id="e-multi" ${(S.drafts['e-multi'] ?? i.multi) ? 'checked' : ''}> More than one is fine</label>
+          <div class="actions" style="justify-content:flex-start"><button class="primary" ${S.busy ? 'disabled' : ''}>Save</button><button type="button" data-act="cancel-edit">Cancel</button></div>
+        </form>` : `
+        <div class="card row"><div class="grow">${itemBody(i)}</div>
+          <div class="actions"><button class="link" data-act="edit" data-i="${esc(i.id)}">Edit</button>
+          <button class="link" data-act="remove" data-i="${esc(i.id)}" ${S.busy ? 'disabled' : ''}>Remove</button></div></div>`).join('')
+        : `<p class="empty">Blank page. Add something below.</p>`}
+      ${addItemForm(lid, false)}
+      <h2>All done?</h2>
+      <div class="card row"><div class="grow meta">Once it’s out, everyone can see it and call dibs. You can still add things and notes, but nothing comes off.</div>
+      <button class="primary" data-act="ask-publish" ${items.length && !S.busy ? '' : 'disabled'}>Send it out</button></div>`;
+  }
+
+  if (own) {
+    return `${crumb}<h1>Your list</h1>
+      <div class="banner info">Your list is out! You can’t see what’s been claimed. No peeking.</div>
+      ${items.map(i => `<div class="card"><div class="row"><div class="grow">${itemBody(i)}</div>
+        ${S.noteFor === i.id ? '' : `<button class="link" data-act="note" data-i="${esc(i.id)}">Add note</button>`}</div>
+        ${S.noteFor === i.id ? `<form class="row" data-form="note" data-i="${esc(i.id)}" style="margin-top:10px">
+          <input type="text" id="n-text" class="grow" maxlength="200" placeholder="size M, not green, etc." value="${esc(val('n-text'))}" required>
+          <button class="primary" ${S.busy ? 'disabled' : ''}>Add</button><button type="button" data-act="cancel-note">Cancel</button></form>` : ''}
+      </div>`).join('')}
+      ${addItemForm(lid, true)}`;
+  }
+
+  return `${crumb}<h1>${esc(possessive(l.ownerId))} list</h1>
+    <p class="sub">Call dibs on something. Nobody sees it was you, just that it’s taken. Changed your mind? You can undo any time.</p>
+    <div style="margin-top:18px">
+    ${items.length ? items.map(i => {
+      const count = claimCount(i.id); const mc = myClaims(i.id);
+      const undoable = mc.slice().sort(byCreated).pop();
+      let status = '';
+      if (undoable) status = `<span class="pill mine">yours${mc.length > 1 ? ' ×' + mc.length : ''} ✓</span>
+        <button class="link" data-act="undo" data-c="${esc(undoable.claimId)}" ${S.busy ? 'disabled' : ''}>Undo</button>`;
+      if (i.multi) {
+        if (count && !mc.length) status = `<span class="pill claimed">${count} on it</span>`;
+        else if (count > mc.length) status += ` <span class="pill claimed">+${count - mc.length} other${count - mc.length > 1 ? 's' : ''}</span>`;
+        status += ` <button data-act="claim" data-i="${esc(i.id)}" ${S.busy ? 'disabled' : ''}>${count ? 'Me too' : 'Dibs'}</button>`;
+      } else if (!mc.length) {
+        status = count ? `<span class="pill claimed">taken</span>`
+          : `<button class="primary" data-act="claim" data-i="${esc(i.id)}" ${S.busy ? 'disabled' : ''}>Dibs</button>`;
+      }
+      return `<div class="card row${!i.multi && count && !mc.length ? ' taken' : ''}"><div class="grow">${itemBody(i)}</div><div class="actions">${status}</div></div>`;
+    }).join('') : `<p class="empty">Nothing on here yet.</p>`}</div>`;
+}
+
+function viewModal() {
+  if (S.modal?.kind !== 'publish') return '';
+  return `<div class="modal-back" data-act="close-modal"><div class="modal" role="dialog" aria-modal="true">
+    <h2 style="margin:0">Send it out?</h2>
+    <p>Everyone in the group will see it and can start calling dibs. You can add more later, but you can’t take anything off. No take-backs!</p>
+    <div class="actions"><button data-act="close-modal">Hang on</button><button class="primary" data-act="publish" ${S.busy ? 'disabled' : ''}>Send it</button></div>
+  </div></div>`;
+}
+
+// ---------- render ----------
+function render() {
+  const app = document.getElementById('app');
+  if (!S.loaded) return;
+  const a = document.activeElement; const fid = a?.id; const sel = fid && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
+  let html;
+  if (!KEY) html = viewLanding();
+  else if (!S.secret || !S.me) html = viewJoin();
+  else { const r = route(); html = r.view === 'list' ? viewList(r.id) : viewGroup(); }
+  if (S.stale) html = `<div class="banner warn">Can’t reach the lists right now. This might be a bit stale.</div>` + html;
+  app.innerHTML = html + viewModal();
+  if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); if (sel) try { el.setSelectionRange(...sel); } catch {} } }
+}
+
+// keep up with everyone else
+setInterval(() => { if (!document.hidden && S.secret && !S.busy && !S.modal) load(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.secret) load(); });
+
+// ---------- events ----------
+document.addEventListener('input', e => { const t = e.target; if (t.id) S.drafts[t.id] = t.type === 'checkbox' ? t.checked : t.value; });
+document.addEventListener('change', e => { const t = e.target; if (t.type === 'checkbox' && t.id) S.drafts[t.id] = t.checked; });
+
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target; const kind = f.dataset.form;
+  if (kind === 'group') {
+    const name = val('f-group').trim(); if (!name) return;
+    S.busy = true; render();
+    try { const d = await api('POST', '/api/groups', { name, code: val('f-code').trim() }); location.href = '/g/' + d.key; }
+    catch (err) { toast(err.msg); S.busy = false; render(); }
+  }
+  if (kind === 'join') {
+    const name = val('f-name').trim(); if (!name) return;
+    S.busy = true; render();
+    try {
+      const d = await gapi('POST', '/join', { name });
+      S.secret = d.secret; lsSet(LS_KEY, d.secret); S.busy = false; await load();
+      toast('Welcome! 🎄');
+    } catch (err) { toast(err.msg); S.busy = false; render(); }
+  }
+  if (kind === 'item') {
+    const text = val('f-text').trim(); if (!text) return;
+    const ok = await write(() => gapi('POST', '/items', { listId: f.dataset.l, text, url: val('f-url'), multi: !!S.drafts['f-multi'] }));
+    if (ok) { ['f-text', 'f-url', 'f-multi'].forEach(k => delete S.drafts[k]); render(); document.getElementById('f-text')?.focus(); }
+  }
+  if (kind === 'edit') {
+    const id = f.dataset.i; const it = S.items.get(id); if (!it) return;
+    const text = (S.drafts['e-text'] ?? it.text).trim(); if (!text) return;
+    const ok = await write(() => gapi('PATCH', '/items/' + id, { text, url: S.drafts['e-url'] ?? it.url, multi: !!(S.drafts['e-multi'] ?? it.multi) }));
+    if (ok) { S.editing = null; ['e-text', 'e-url', 'e-multi'].forEach(k => delete S.drafts[k]); render(); }
+  }
+  if (kind === 'note') {
+    const text = val('n-text').trim(); if (!text) return;
+    const ok = await write(() => gapi('POST', `/items/${f.dataset.i}/notes`, { text }));
+    if (ok) { S.noteFor = null; delete S.drafts['n-text']; render(); }
+  }
+});
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'close-modal') { if (e.target === b) { S.modal = null; render(); } return; }
+  if (act === 'start-list') {
+    let id;
+    if (await write(async () => { id = (await gapi('POST', '/lists')).id; })) location.hash = 'l-' + id;
+  }
+  if (act === 'edit') { S.editing = b.dataset.i; ['e-text', 'e-url', 'e-multi'].forEach(k => delete S.drafts[k]); render(); document.getElementById('e-text')?.focus(); }
+  if (act === 'cancel-edit') { S.editing = null; render(); }
+  if (act === 'note') { S.noteFor = b.dataset.i; delete S.drafts['n-text']; render(); document.getElementById('n-text')?.focus(); }
+  if (act === 'cancel-note') { S.noteFor = null; render(); }
+  if (act === 'remove') await write(() => gapi('DELETE', '/items/' + b.dataset.i), 'Gone.');
+  if (act === 'ask-publish') { S.modal = { kind: 'publish' }; render(); }
+  if (act === 'publish') {
+    const r = route();
+    if (await write(() => gapi('POST', `/lists/${r.id}/publish`), 'It’s out! 🎄')) S.modal = null;
+    render();
+  }
+  if (act === 'claim') await write(() => gapi('POST', `/items/${b.dataset.i}/claims`), 'Dibs! You can undo it any time.');
+  if (act === 'undo') await write(() => gapi('DELETE', '/claims/' + b.dataset.c), 'Un-dibsed.');
+  if (act === 'show-me') { S.showMe = true; render(); }
+  if (act === 'copy') {
+    try { await navigator.clipboard.writeText(b.dataset.text); toast('Copied!'); }
+    catch { toast('Couldn’t copy. Select it and copy by hand.'); }
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.modal) { S.modal = null; render(); } });
+
+// ---------- boot ----------
+(async () => {
+  if (!KEY) {
+    try { S.config = await api('GET', '/api/config'); } catch { S.config = { needsCode: false }; }
+    S.loaded = true; render(); return;
+  }
+  if (location.hash.startsWith('#me-')) {
+    lsSet(LS_KEY, location.hash.slice(4));
+    history.replaceState(null, '', location.pathname);
+  }
+  S.secret = lsGet(LS_KEY);
+  if (S.secret) await load();
+  if (!S.secret) { await loadInfo(); S.loaded = true; render(); }
+})();
+</script>
+<script>
+// falling snow
+(() => {
+  const c = document.getElementById('snow'); const ctx = c.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, flakes = [], running = false;
+  const mk = anyY => ({ x: Math.random() * W, y: anyY ? Math.random() * H : -6, r: Math.random() * 2.4 + .6,
+    v: Math.random() * .5 + .35, w: Math.random() * 6.3, s: Math.random() * .02 + .006 });
+  function size() {
+    const d = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+    c.width = W * d; c.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    flakes = Array.from({ length: Math.min(260, Math.round(W * H / 8000)) }, () => mk(true)); draw();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flakes) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.29); ctx.fill(); }
+  }
+  function frame() {
+    if (document.hidden) { running = false; return; }
+    for (const f of flakes) {
+      f.y += f.v * (1 + f.r / 2); f.w += f.s; f.x += Math.sin(f.w) * .45;
+      if (f.y > H + 6) Object.assign(f, mk(false));
+      if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
+    }
+    draw(); requestAnimationFrame(frame);
+  }
+  const start = () => { if (!still && !running && !document.hidden) { running = true; requestAnimationFrame(frame); } };
+  addEventListener('resize', size); document.addEventListener('visibilitychange', start);
+  size(); start();
+})();
+</script>
+</body>
+</html>
