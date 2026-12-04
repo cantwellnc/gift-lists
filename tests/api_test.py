@@ -5,6 +5,7 @@ Usage:  python3 tests/api_test.py [base_url]     (default http://127.0.0.1:8787)
 Each check mirrors a property in spec/giftlists.qnt.
 """
 import json, sys, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
 fails = 0
@@ -95,6 +96,16 @@ st, _ = call("DELETE", f"{G}/claims/{CB}", B)
 check("Bob undoes his claim", st == 200, st)
 st, _ = call("POST", f"{G}/items/{I1}/claims", C)
 check("after undo, item is claimable again", st == 200, st)
+
+# singleExclusive under contention: 20 members race to claim one single-claim item.
+I3 = call("POST", G + "/items", A, {"listId": LA, "text": "Scarf"})[1]["id"]
+racers = [call("POST", G + "/join", body={"name": f"Racer {n}"})[1]["secret"] for n in range(20)]
+with ThreadPoolExecutor(max_workers=20) as pool:
+    codes = list(pool.map(lambda sec: call("POST", f"{G}/items/{I3}/claims", sec)[0], racers))
+check("singleExclusive: of 20 concurrent claims, exactly 1 succeeds",
+      codes.count(200) == 1 and codes.count(409) == 19, sorted(codes))
+check("singleExclusive: one claim recorded after the race",
+      call("GET", G + "/state", B)[1]["counts"].get(I3) == 1)
 
 print(f"\n{'ALL PASSED' if not fails else f'{fails} FAILED'}")
 sys.exit(1 if fails else 0)

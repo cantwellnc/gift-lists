@@ -1,23 +1,28 @@
-// Gift list tracker: model of the shared-state rules in ../index.html.
+// Gift list tracker: model of the shared-state rules (the earlier claude.ai version for v1/v2,
+// src/worker.js for v3/v4).
 //
 // Actors: signed-in users. Each user owns at most one list; items are pre-allocated
 // slots owned by a user. Coordination is via a shared document store (no messages):
-// every action below is one store write, or one lease-protected read-check-write
-// section, which we treat as atomic.
+// every action below is treated as one atomic step. In v3/v4 that is exact (one SQL
+// statement each). In v1/v2 a claim was a lease-protected read-check-write over several
+// round trips, which is atomic only if it finishes before the lease expires (see README).
 //
-// V1 = the code as first written. V2 = the proposed fix. Properties are checked against both.
+// V1 = the code as first written. V2 = the proposed fix. V3, V4 = the Cloudflare versions.
+// Properties are checked against all four.
 //   V1: claim writes the SHARED claim first, then the PRIVATE record;
 //       a single-claim item uses claimId = itemId;
 //       draft edits/removals trust the owner's (possibly stale) view of "published".
 //   V2: claim writes the PRIVATE record first, then the shared claim (under a lease, re-checked);
 //       every claim gets a fresh unique id;
 //       draft edits/removals re-read the list doc and refuse if it's published.
+//   V3 (ATOMIC): each operation is one atomic SQL statement; undo allowed for 5 minutes.
+//   V4 (live):   V3 with no undo time limit. The claimer can undo at any time.
 module giftlists {
   const USERS: Set[str]
   const ITEMS: Set[int]
   const OWNER: int -> str
   const MULTI: Set[int]        // items where "more than one is fine"
-  const UNDO_W: int            // undo window, in clock ticks
+  const UNDO_W: int            // undo window, in clock ticks (set above MAX_TIME for "no limit")
   const MAX_TIME: int
   const V1: bool
   const ATOMIC: bool           // v3: each operation is one atomic SQL statement on the server
@@ -248,7 +253,7 @@ module giftlists {
   // S3: nobody claims an item on their own list.
   val noSelfClaim: bool = s.claims.forall(c => OWNER.get(c.item) != c.by)
 
-  // S4: claims are monotone once their undo window has passed.
+  // S4: claims are monotone once their undo window has passed (trivial in v4: no window).
   val noLateRemoval: bool = not(s.removedLate)
 
   // S5: only the claimer can undo a claim.
@@ -296,13 +301,13 @@ module v2 {
                    OWNER = Map(1 -> "alice", 2 -> "alice", 3 -> "bob"), MULTI = Set(2),
                    UNDO_W = 3, MAX_TIME = 8, V1 = false, ATOMIC = false).*
 }
-// v3: the Cloudflare Worker + D1 version (src/worker.js)
+// v3: the first Cloudflare Worker + D1 version (5-minute undo)
 module v3 {
   import giftlists(USERS = Set("alice", "bob", "carol"), ITEMS = Set(1, 2, 3),
                    OWNER = Map(1 -> "alice", 2 -> "alice", 3 -> "bob"), MULTI = Set(2),
                    UNDO_W = 3, MAX_TIME = 8, V1 = false, ATOMIC = true).*
 }
-// v4: v3 with undo allowed at any time (UNDO_W beyond MAX_TIME, so the window never closes)
+// v4: the live version (src/worker.js): v3 with undo allowed at any time (UNDO_W beyond MAX_TIME, so the window never closes)
 module v4 {
   import giftlists(USERS = Set("alice", "bob", "carol"), ITEMS = Set(1, 2, 3),
                    OWNER = Map(1 -> "alice", 2 -> "alice", 3 -> "bob"), MULTI = Set(2),

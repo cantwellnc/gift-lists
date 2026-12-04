@@ -10,7 +10,6 @@ src/worker.js       the API; every rule is one atomic SQL statement
 schema.sql          database tables
 spec/               Quint model of the rules (see spec/README.md)
 tests/api_test.py   end-to-end checks of every rule
-legacy/             the earlier claude.ai artifact version
 ```
 
 ## Deploy (about 10 minutes)
