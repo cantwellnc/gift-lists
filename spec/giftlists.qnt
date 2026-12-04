@@ -7,15 +7,16 @@
 // statement each). In v1/v2 a claim was a lease-protected read-check-write over several
 // round trips, which is atomic only if it finishes before the lease expires (see README).
 //
-// V1 = the code as first written. V2 = the proposed fix. Properties are checked against both.
+// V1 = the code as first written. V2 = the proposed fix. V3, V4 = the Cloudflare versions.
+// Properties are checked against all four.
 //   V1: claim writes the SHARED claim first, then the PRIVATE record;
 //       a single-claim item uses claimId = itemId;
 //       draft edits/removals trust the owner's (possibly stale) view of "published".
 //   V2: claim writes the PRIVATE record first, then the shared claim (under a lease, re-checked);
 //       every claim gets a fresh unique id;
 //       draft edits/removals re-read the list doc and refuse if it's published.
-//   v3 (ATOMIC): each operation is one atomic SQL statement; undo allowed for 5 minutes.
-//   v4 (live):   v3 with no undo time limit. The claimer can undo at any time.
+//   V3 (ATOMIC): each operation is one atomic SQL statement; undo allowed for 5 minutes.
+//   V4 (live):   V3 with no undo time limit. The claimer can undo at any time.
 module giftlists {
   const USERS: Set[str]
   const ITEMS: Set[int]

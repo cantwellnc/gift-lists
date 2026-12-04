@@ -1,5 +1,5 @@
 -- Gift lists: D1 schema. Every rule that matters is enforced here or by a single
--- atomic SQL statement in src/worker.js (see spec/giftlists.qnt, instance v3).
+-- atomic SQL statement in src/worker.js (see spec/giftlists.qnt, instance v4).
 
 -- id is the secret group key that appears in the group link.
 CREATE TABLE IF NOT EXISTS groups (
